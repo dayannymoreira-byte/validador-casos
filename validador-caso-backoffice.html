@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verificador de Caso — AUVP Capital</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #F5F4EF;
+      color: #1a1a18;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 3rem 1rem;
+    }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      border: 0.5px solid #D3D1C7;
+      padding: 2rem 2rem 2.5rem;
+      width: 100%;
+      max-width: 660px;
+    }
+    .logo { font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #888780; margin-bottom: 1.5rem; }
+    h1 { font-size: 22px; font-weight: 500; color: #1a1a18; margin-bottom: 6px; }
+    .subtitle { font-size: 14px; color: #5F5E5A; line-height: 1.5; margin-bottom: 1.5rem; }
+    textarea {
+      width: 100%; min-height: 180px; padding: 12px 14px;
+      font-size: 14px; font-family: inherit;
+      color: #1a1a18; background: #F5F4EF;
+      border: 0.5px solid #B4B2A9; border-radius: 10px;
+      resize: vertical; line-height: 1.6; margin-bottom: 1rem;
+      transition: border-color 0.15s;
+    }
+    textarea:focus { outline: none; border-color: #888780; }
+    textarea::placeholder { color: #B4B2A9; font-size: 13px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 22px; font-size: 14px; font-weight: 500; font-family: inherit;
+      color: #1a1a18; background: #fff;
+      border: 0.5px solid #B4B2A9; border-radius: 8px;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .btn:hover { background: #F5F4EF; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:active { transform: scale(0.98); }
+    .spinner { width: 14px; height: 14px; border: 2px solid #D3D1C7; border-top-color: #5F5E5A; border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .results-wrap { display: none; margin-top: 1.5rem; }
+    .tabs { display: flex; border-bottom: 0.5px solid #D3D1C7; margin-bottom: 1.25rem; }
+    .tab { padding: 8px 18px; font-size: 13px; font-weight: 500; cursor: pointer; color: #888780; border-bottom: 2px solid transparent; margin-bottom: -0.5px; transition: color 0.15s; }
+    .tab.active { color: #1a1a18; border-bottom-color: #1a1a18; }
+    .tab-panel { display: none; flex-direction: column; gap: 10px; }
+    .tab-panel.active { display: flex; }
+
+    .status-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: 10px; }
+    .bar-ok { background: #EAF3DE; } .bar-incomplete { background: #FAEEDA; } .bar-critical { background: #FCEBEB; }
+    .status-label { font-size: 14px; font-weight: 500; }
+    .lbl-ok { color: #3B6D11; } .lbl-incomplete { color: #854F0B; } .lbl-critical { color: #A32D2D; }
+    .sc-ok { color: #3B6D11; font-size: 13px; } .sc-incomplete { color: #854F0B; font-size: 13px; } .sc-critical { color: #A32D2D; font-size: 13px; }
+
+    .section-card { background: #fff; border: 0.5px solid #D3D1C7; border-radius: 10px; padding: 13px 16px; display: flex; align-items: flex-start; gap: 10px; }
+    .dot { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; flex-shrink: 0; margin-top: 1px; }
+    .dot-ok { background: #EAF3DE; color: #3B6D11; } .dot-warn { background: #FAEEDA; color: #854F0B; } .dot-miss { background: #FCEBEB; color: #A32D2D; }
+    .card-title { font-size: 13px; font-weight: 500; color: #1a1a18; margin-bottom: 3px; }
+    .card-msg { font-size: 13px; color: #5F5E5A; line-height: 1.5; }
+    .summary-box { font-size: 13px; color: #5F5E5A; line-height: 1.6; padding: 12px 14px; background: #F5F4EF; border-radius: 8px; }
+
+    .rewrite-card { background: #fff; border: 0.5px solid #D3D1C7; border-radius: 10px; overflow: hidden; }
+    .rewrite-header { padding: 10px 16px; background: #F5F4EF; border-bottom: 0.5px solid #D3D1C7; display: flex; align-items: center; justify-content: space-between; }
+    .rewrite-title { font-size: 12px; font-weight: 500; color: #888780; text-transform: uppercase; letter-spacing: 0.05em; }
+    .copy-btn { font-size: 12px; font-family: inherit; color: #5F5E5A; background: #fff; border: 0.5px solid #D3D1C7; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+    .copy-btn:hover { background: #F5F4EF; }
+    .rewrite-body { padding: 16px; }
+    .rw-row { margin-bottom: 14px; }
+    .rw-row:last-child { margin-bottom: 0; }
+    .rw-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: #B4B2A9; margin-bottom: 4px; }
+    .rw-value { font-size: 14px; color: #1a1a18; line-height: 1.6; }
+    .rw-value.missing { font-size: 13px; color: #B4B2A9; font-style: italic; }
+    .rw-divider { border: none; border-top: 0.5px solid #F0EFE9; margin: 14px 0; }
+    .rewrite-note { font-size: 12px; color: #888780; line-height: 1.5; padding: 10px 14px; background: #F5F4EF; border-radius: 8px; }
+
+    .loading-rewrite { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #888780; padding: 12px 0; }
+    .reset-btn { font-size: 13px; color: #888780; background: none; border: none; cursor: pointer; font-family: inherit; text-decoration: underline; padding: 4px 0; margin-top: 4px; }
+    .reset-btn:hover { color: #5F5E5A; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">AUVP Capital · Backoffice</div>
+  <h1>Verificador de caso interno</h1>
+  <p class="subtitle">Cole as informações do caso. O validador aponta o que falta e reescreve de forma clara e estruturada para o backoffice.</p>
+
+  <textarea id="caseInput" placeholder="Cole aqui as informações do caso como você escreveria normalmente..."></textarea>
+
+  <button class="btn" id="checkBtn" onclick="checkCase()">
+    <span id="btnIcon">→</span>
+    <span id="btnText">Verificar e reescrever</span>
+  </button>
+
+  <div class="results-wrap" id="resultsWrap">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('validacao')">Validação</div>
+      <div class="tab" onclick="switchTab('reescrita')">Versão reescrita</div>
+    </div>
+    <div class="tab-panel active" id="tab-validacao"></div>
+    <div class="tab-panel" id="tab-reescrita"></div>
+    <button class="reset-btn" onclick="resetForm()">← verificar outro caso</button>
+  </div>
+</div>
+
+<script>
+const CHECKS = [
+  {
+    id: 'membro', label: 'Identificação do membro',
+    ok: 'Nome do membro identificado.',
+    warn: 'Membro mencionado de forma vaga. Use o nome completo.',
+    miss: 'Nome do membro ausente. Inclua o nome completo.',
+    check(t) {
+      if (/\b([A-ZÁÀÂÃÉÊÍÓÔÕÚÇ][a-záàâãéêíóôõúç]+\s+[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ][a-záàâãéêíóôõúç]+)/u.test(t)) return 'ok';
+      if (/membro|cliente|investidor/i.test(t)) return 'warn';
+      return 'miss';
+    }
+  },
+  {
+    id: 'problema', label: 'Descrição do problema',
+    ok: 'Problema descrito com clareza.',
+    warn: 'Problema mencionado, mas pode ser mais detalhado.',
+    miss: 'O que o membro relatou não está claro. Descreva o problema.',
+    check(t) {
+      const kw = /relat|reclamou|informou|disse|tentou|n[aã]o consegue|n[aã]o (est[aá]|func)|problema|erro|falha|bloqueio|rejeit|pendente|dificuldade|solicita|pediu/i;
+      const ctx = t.split(/\s+/).length > 25;
+      if (kw.test(t) && ctx) return 'ok';
+      if (kw.test(t) || ctx) return 'warn';
+      return 'miss';
+    }
+  },
+  {
+    id: 'verificado', label: 'O que já foi verificado',
+    ok: 'Consta o que já foi verificado ou tentado.',
+    warn: 'Verificação mencionada de forma vaga. Detalhe o que foi checado.',
+    miss: 'Não consta o que foi verificado ou tentado. Inclua essa informação.',
+    check(t) {
+      if (/j[aá] (verifi|chec|orient|tent|anali|constat|informa|confirm|solicit)|orient(ei|amos)|verifi(quei|camos)|chec(quei|amos)|tent(ei|amos)|analis(ei|amos)|confirm(ei|amos)/i.test(t)) return 'ok';
+      if (/verific|orient|tentou|chec|anali/i.test(t)) return 'warn';
+      return 'miss';
+    }
+  },
+  {
+    id: 'pedido', label: 'Pedido ao backoffice',
+    ok: 'O que o backoffice precisa fazer está claro.',
+    warn: 'Pedido mencionado, mas pode ser mais específico.',
+    miss: 'Não está claro o que o backoffice precisa fazer. Inclua o pedido.',
+    check(t) {
+      if (/preciso que (o backoffice|a equipe|voc[eê]s?)|solicito que|necessit|backoffice (verificar|abrir|entrar|acionar|resolver|tratar|contatar|analisar)|abrir (chamado|demanda|ticket|caso)/i.test(t)) return 'ok';
+      if (/backoffice|equipe interna|suporte interno|escalar|demanda/i.test(t)) return 'warn';
+      return 'miss';
+    }
+  },
+  {
+    id: 'anexos', label: 'Anexos e evidências',
+    ok: 'Anexos ou evidências mencionados.',
+    warn: 'Nenhum anexo mencionado. Se houver print ou comprovante, inclua.',
+    miss: 'Nenhum anexo mencionado. Se houver print ou comprovante, inclua.',
+    check(t) {
+      return /print|screenshot|captura|comprovante|documento|anexo|evid[eê]ncia|arquivo|foto|imagem|pdf|tela/i.test(t) ? 'ok' : 'warn';
+    }
+  }
+];
+
+let rewriteData = null;
+
+async function checkCase() {
+  const text = document.getElementById('caseInput').value.trim();
+  if (!text) return;
+
+  const btn = document.getElementById('checkBtn');
+  btn.disabled = true;
+  document.getElementById('btnIcon').innerHTML = '<div class="spinner"></div>';
+  document.getElementById('btnText').textContent = 'Analisando...';
+
+  // Validação local
+  const results = CHECKS.map(c => ({ ...c, status: c.check(text) }));
+  const scores = results.map(r => r.status === 'ok' ? 2 : r.status === 'warn' ? 1 : 0);
+  const total = scores.reduce((a, b) => a + b, 0);
+  const max = CHECKS.length * 2;
+  const critical = results.filter(r => r.id !== 'anexos' && r.status === 'miss');
+
+  let globalStatus, statusLabel, barClass, labelClass, scoreClass;
+  if (critical.length > 0) {
+    globalStatus = 'critico'; statusLabel = '✕ Informações críticas ausentes';
+    barClass = 'bar-critical'; labelClass = 'lbl-critical'; scoreClass = 'sc-critical';
+  } else if (total >= max - 2) {
+    globalStatus = 'ok'; statusLabel = '✓ Pronto para envio';
+    barClass = 'bar-ok'; labelClass = 'lbl-ok'; scoreClass = 'sc-ok';
+  } else {
+    globalStatus = 'incompleto'; statusLabel = '⚠ Precisa de complemento';
+    barClass = 'bar-incomplete'; labelClass = 'lbl-incomplete'; scoreClass = 'sc-incomplete';
+  }
+
+  const dotClass = { ok: 'dot-ok', warn: 'dot-warn', miss: 'dot-miss' };
+  const dotIcon = { ok: '✓', warn: '!', miss: '✕' };
+  const warnCount = results.filter(r => r.status === 'warn').length;
+  const resumo = globalStatus === 'ok'
+    ? 'O caso está bem estruturado e pode ser enviado ao backoffice.'
+    : globalStatus === 'critico'
+    ? `${critical.length} campo${critical.length > 1 ? 's essenciais estão ausentes' : ' essencial está ausente'}. O backoffice não conseguirá agir sem essas informações.`
+    : `${warnCount} campo${warnCount !== 1 ? 's precisam' : ' precisa'} de mais detalhe. Complemente antes de enviar.`;
+
+  document.getElementById('tab-validacao').innerHTML = `
+    <div class="status-bar ${barClass}">
+      <span class="status-label ${labelClass}">${statusLabel}</span>
+      <span class="${scoreClass}">${total}/${max} pts</span>
+    </div>
+    ${results.map(r => `
+      <div class="section-card">
+        <div class="dot ${dotClass[r.status]}">${dotIcon[r.status]}</div>
+        <div>
+          <div class="card-title">${r.label}</div>
+          <div class="card-msg">${r.status === 'ok' ? r.ok : r.status === 'warn' ? r.warn : r.miss}</div>
+        </div>
+      </div>`).join('')}
+    <div class="summary-box">${resumo}</div>
+  `;
+
+  // Mostra aba de reescrita com loading
+  document.getElementById('tab-reescrita').innerHTML = `
+    <div class="loading-rewrite"><div class="spinner"></div> Reescrevendo com IA...</div>`;
+  document.getElementById('resultsWrap').style.display = 'block';
+
+  // Reescrita com IA
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': '',
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `Você é um assistente especializado em estruturar casos de atendimento da AUVP Capital para o backoffice.
+
+Recebe um texto informal de um atendente e extrai/reescreve as informações de forma clara e objetiva.
+
+Responda SOMENTE em JSON válido, sem markdown, sem texto extra:
+{
+  "membro": "nome completo ou null se não informado",
+  "problema": "descrição clara e objetiva do problema em 1-3 frases",
+  "verificado": "o que já foi verificado ou tentado em 1-2 frases, ou null",
+  "pedido": "pedido específico e acionável ao backoffice em 1-2 frases, ou null",
+  "anexos": "descrição do que foi anexado em 1 frase, ou null"
+}
+
+Regras:
+- Reescreva com linguagem clara, formal e direta. Corrija erros gramaticais.
+- Se uma informação não estiver no texto, retorne null para aquele campo.
+- Não invente informações que não estejam no texto original.
+- O pedido ao backoffice deve ser uma ação clara: "Solicito que o backoffice..."`,
+        messages: [{ role: 'user', content: text }]
+      })
+    });
+
+    const data = await res.json();
+    const raw = data.content?.[0]?.text || '';
+    const clean = raw.replace(/```json|```/g, '').trim();
+    rewriteData = JSON.parse(clean);
+    renderReescrita(rewriteData);
+
+  } catch (e) {
+    document.getElementById('tab-reescrita').innerHTML = `
+      <div class="summary-box" style="color:#A32D2D;background:#FCEBEB;">
+        Não foi possível conectar à IA. Verifique sua conexão e tente novamente.
+      </div>`;
+  }
+
+  btn.disabled = false;
+  document.getElementById('btnIcon').textContent = '→';
+  document.getElementById('btnText').textContent = 'Verificar e reescrever';
+}
+
+function renderReescrita(d) {
+  const row = (label, value) => `
+    <div class="rw-row">
+      <div class="rw-label">${label}</div>
+      <div class="rw-value ${value ? '' : 'missing'}">${value || 'Não informado — preencha antes de enviar.'}</div>
+    </div>`;
+
+  document.getElementById('tab-reescrita').innerHTML = `
+    <div class="rewrite-card">
+      <div class="rewrite-header">
+        <span class="rewrite-title">Caso estruturado</span>
+        <button class="copy-btn" onclick="copiarCaso()">Copiar texto</button>
+      </div>
+      <div class="rewrite-body">
+        ${row('Membro', d.membro)}
+        <hr class="rw-divider">
+        ${row('Problema relatado', d.problema)}
+        <hr class="rw-divider">
+        ${row('O que já foi verificado', d.verificado)}
+        <hr class="rw-divider">
+        ${row('Pedido ao backoffice', d.pedido)}
+        <hr class="rw-divider">
+        ${row('Anexos / evidências', d.anexos)}
+      </div>
+    </div>
+    <div class="rewrite-note">Revise antes de copiar. Campos "não informado" precisam ser preenchidos manualmente.</div>
+  `;
+}
+
+function copiarCaso() {
+  if (!rewriteData) return;
+  const d = rewriteData;
+  const texto = [
+    `Membro: ${d.membro || 'Não informado'}`,
+    `\nProblema relatado:\n${d.problema || 'Não informado'}`,
+    `\nO que já foi verificado:\n${d.verificado || 'Não informado'}`,
+    `\nPedido ao backoffice:\n${d.pedido || 'Não informado'}`,
+    `\nAnexos: ${d.anexos || 'Nenhum mencionado'}`,
+  ].join('\n');
+  navigator.clipboard.writeText(texto).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = 'Copiado!';
+    setTimeout(() => btn.textContent = 'Copiar texto', 2000);
+  });
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['validacao','reescrita'][i] === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    p.classList.toggle('active', p.id === 'tab-' + name);
+  });
+}
+
+function resetForm() {
+  document.getElementById('caseInput').value = '';
+  document.getElementById('resultsWrap').style.display = 'none';
+  rewriteData = null;
+  switchTab('validacao');
+}
+</script>
+</body>
+</html>
